@@ -1,0 +1,15 @@
+
+services:
+  predictor:
+    image: ${DOCKERHUB_IMAGE:-cicd-build-predictor:latest}
+
+    build:
+      context: .
+
+    container_name: cicd-prediction-app
+
+    volumes:
+      - ./test/input:/input/data:ro
+      - ./test/output:/output
+
+    restart: "no"
