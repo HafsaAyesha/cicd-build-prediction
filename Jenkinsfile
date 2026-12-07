@@ -36,7 +36,7 @@ pipeline {
             steps {
                 sh '''
                     mkdir -p test/output
-                    docker compose run --rm --no-build predictor
+                    docker compose run --rm predictor
                 '''
             }
         }
