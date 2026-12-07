@@ -7,22 +7,14 @@ pipeline {
     }
 
     stages {
-
         stage('Build Docker Image') {
             steps {
-                echo 'Building Docker Image...'
-
-                sh '''
-                    docker build \
-                    -t $IMAGE_NAME:latest .
-                '''
+                sh 'docker build -t $IMAGE_NAME:latest .'
             }
         }
 
-        stage('Push Docker Image') {
+        stage('Push Image to Docker Hub') {
             steps {
-                echo 'Pushing Image to Docker Hub...'
-
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-credentials',
@@ -31,30 +23,34 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        echo "$DOCKER_PASS" | \
-                        docker login -u "$DOCKER_USER" \
-                        --password-stdin
-
+                        echo "$DOCKER_PASS" | docker login \
+                            -u "$DOCKER_USER" --password-stdin
                         docker push $IMAGE_NAME:latest
-
                         docker logout
                     '''
                 }
             }
         }
 
-        stage('Deploy Application') {
+        stage('Run Prediction Application') {
             steps {
-                echo 'Deploying Application...'
-
                 sh '''
-                    export DOCKERHUB_IMAGE=$IMAGE_NAME:latest
-
-                    docker compose pull
-
-                    docker compose run --rm predictor
+                    mkdir -p test/output
+                    docker compose run --rm --no-build predictor
                 '''
             }
+        }
+    }
+
+    post {
+        success {
+            archiveArtifacts artifacts: 'test/output/predictions.csv',
+                             allowEmptyArchive: true
+            echo 'Pipeline completed successfully.'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check the Console Output.'
         }
     }
 }
